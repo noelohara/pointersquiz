@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C/C++ Learning App · My Project</title>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(145deg, #f7f9fc 0%, #e9eef3 100%);
+      min-height: 100vh; padding: 2rem 1.5rem; color: #1f2a3a; }
+    .container { max-width: 1050px; margin: 0 auto; }
+
+    #loginView { max-width: 440px; margin: 5rem auto; text-align: center;
+      background: white; padding: 2.5rem 2rem; border-radius: 26px;
+      box-shadow: 0 20px 40px -12px rgba(30,64,175,0.18); }
+    #loginView .icon { font-size: 3rem; margin-bottom: 1rem; }
+    #loginView h2 { color: #1e40af; margin-bottom: 0.4rem; font-size: 1.6rem; }
+    #loginView p { color: #5b7b9c; font-size: 0.92rem; margin-bottom: 1.8rem; }
+    #loginView input { width: 100%; padding: 1rem 1.3rem; border-radius: 60px;
+      border: 1.5px solid #cbd5e1; font-size: 1rem; font-family: inherit;
+      outline: none; margin-bottom: 0.9rem; text-align: center; letter-spacing: 1px; }
+    #loginView input:focus { border-color: #1e40af; box-shadow: 0 0 0 3px rgba(30,64,175,0.15); }
+
+    .btn { background: #1e40af; color: white; font-weight: 600; border: none;
+      padding: 1rem 2rem; border-radius: 60px; font-size: 1rem;
+      cursor: pointer; font-family: inherit; transition: background 0.15s, transform 0.1s;
+      box-shadow: 0 8px 16px -4px rgba(30,64,175,0.3); }
+    .btn:hover { background: #1e3a8a; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; pointer-events: none; }
+    .btn-secondary { background: #e2e8f0; color: #1e2e44; box-shadow: none; }
+    .btn-secondary:hover { background: #cfdae6; }
+    .btn-sm { padding: 0.5rem 1.2rem; font-size: 0.85rem; }
+    .btn-block { width: 100%; }
+    .error-msg { color: #b91c1c; margin-top: 0.5rem; font-size: 0.9rem;
+      min-height: 1.2rem; font-weight: 500; }
+
+    header { display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+    header h1 { font-size: 1.9rem; color: #1e40af; }
+    header p { color: #5b7b9c; margin-top: 0.2rem; font-size: 0.95rem; }
+
+    .banner { background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+      color: white; border-radius: 24px; padding: 2rem; margin-bottom: 1.5rem;
+      position: relative; overflow: hidden;
+      box-shadow: 0 16px 32px -10px rgba(30,64,175,0.4); }
+    .banner::after { content: ""; position: absolute; right: -50px; top: -50px;
+      width: 200px; height: 200px; background: rgba(255,255,255,0.06); border-radius: 50%; }
+    .banner-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.2px;
+      opacity: 0.75; font-weight: 600; margin-bottom: 0.5rem; }
+    .banner-name { font-size: 2rem; font-weight: 700; line-height: 1.2; }
+    .banner-cat { display: inline-block; background: rgba(255,255,255,0.18);
+      font-size: 0.75rem; padding: 0.3rem 0.9rem; border-radius: 20px;
+      letter-spacing: 0.6px; text-transform: uppercase; font-weight: 600; margin-top: 0.8rem; }
+    .banner-you { display: inline-block; background: rgba(255,255,255,0.25);
+      font-size: 0.75rem; padding: 0.3rem 0.9rem; border-radius: 20px;
+      font-weight: 600; margin-top: 0.8rem; margin-left: 0.5rem; }
+
+    .card { background: white; border-radius: 22px; padding: 1.8rem;
+      box-shadow: 0 10px 26px -12px rgba(30,64,175,0.12);
+      margin-bottom: 1.2rem; border: 1px solid #eef2f7; }
+    .card h3 { font-size: 1.15rem; color: #1e40af; margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .card h3 .count { background: #eff6ff; color: #3b82f6; font-size: 0.75rem;
+      padding: 0.15rem 0.6rem; border-radius: 20px; font-weight: 700; }
+
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem; }
+    .info-item { padding: 0.9rem 1.1rem; background: #f6faff; border-radius: 14px;
+      border-left: 4px solid #1e40af; }
+    .info-item.you { border-left-color: #1f7a3e; background: #f0faf3; }
+    .info-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.6px;
+      color: #5b7b9c; font-weight: 700; margin-bottom: 0.3rem; }
+    .info-value { font-size: 1.05rem; font-weight: 600; color: #1e40af; }
+    .info-name { font-size: 0.88rem; color: #1e40af; margin-top: 0.2rem; font-weight: 600; }
+    .info-num { font-family: 'Courier New', monospace; font-size: 0.82rem; color: #5b7b9c; font-weight: 500; }
+
+    .screencast-form { display: flex; flex-direction: column; gap: 0.8rem; }
+    .input-row { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+    .input-row input { flex: 1 1 200px; padding: 0.85rem 1.2rem; border-radius: 60px;
+      border: 1.5px solid #cbd5e1; font-size: 0.95rem; font-family: inherit; outline: none; }
+    .input-row input:focus { border-color: #1e40af; box-shadow: 0 0 0 3px rgba(30,64,175,0.15); }
+
+    .screencast-grid { display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem;
+      margin-top: 1.2rem; }
+    .screencast-card { background: #f8fafc; border-radius: 16px; overflow: hidden;
+      border: 1px solid #e2eaf2; display: flex; flex-direction: column; }
+    .thumb { position: relative; width: 100%; aspect-ratio: 16/9;
+      background: #1e40af; display: flex; align-items: center; justify-content: center; }
+    .thumb iframe { width: 100%; height: 100%; border: 0; }
+    .thumb-placeholder { color: #5b7b9c; font-size: 0.9rem; text-align: center; padding: 1rem; }
+    .sc-body { padding: 0.9rem 1rem; flex: 1; display: flex;
+      flex-direction: column; gap: 0.4rem; }
+    .sc-title { font-weight: 600; color: #1e40af; font-size: 0.95rem;
+      word-break: break-word; }
+    .sc-meta { font-size: 0.75rem; color: #8ba0b8; }
+    .sc-actions { display: flex; gap: 0.4rem; margin-top: 0.4rem; flex-wrap: wrap; }
+    .chip { display: inline-block; background: #eff6ff; color: #3b82f6;
+      font-size: 0.7rem; padding: 0.2rem 0.6rem; border-radius: 20px;
+      font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .placeholder { background: #f8fafc; border: 2px dashed #cbd5e1;
+      border-radius: 14px; padding: 2rem; text-align: center; color: #5b7b9c; }
+
+    .github-row { display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: center; }
+    .github-row input { flex: 1 1 300px; padding: 0.9rem 1.2rem; border-radius: 60px;
+      border: 1.5px solid #cbd5e1; font-family: inherit; font-size: 0.95rem;
+      outline: none; }
+    .github-row input:focus { border-color: #1e40af; box-shadow: 0 0 0 3px rgba(30,64,175,0.15); }
+    .github-link { color: #1e40af; text-decoration: none; font-weight: 600; }
+    .github-link:hover { text-decoration: underline; }
+
+    .jn-cal-header { display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 0.8rem; margin-top: 1.5rem; }
+    .jn-cal-title { font-size: 0.95rem; font-weight: 700; color: #5b7b9c;
+      text-transform: uppercase; letter-spacing: 0.6px; }
+    .jn-cal-month { font-size: 1.05rem; font-weight: 700; color: #1e40af; }
+    .jn-cal-nav { display: flex; gap: 0.4rem; }
+    .jn-cal-nav button { background: #e2e8f0; border: none; padding: 0.4rem 0.9rem;
+      border-radius: 30px; cursor: pointer; font-weight: 600;
+      font-family: inherit; font-size: 0.8rem; color: #1e2e44; }
+    .jn-cal-nav button:hover { background: #cfdae6; }
+    .jn-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: 3px; background: #eef2f7; border-radius: 12px; padding: 6px; }
+    .jn-cal-head { text-align: center; font-size: 0.68rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      color: #5b7b9c; padding: 0.4rem 0; }
+    .jn-cal-day { background: white; border-radius: 8px; padding: 0.4rem;
+      min-height: 60px; display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-start;
+      font-size: 0.85rem; color: #1f2a3a; position: relative;
+      border: 1.5px solid transparent; }
+    .jn-cal-day.empty-day { background: #f8fafc; opacity: 0.35; }
+    .jn-cal-day.today { background: #fffbe6; border-color: #f59e0b; }
+    .jn-cal-day .jn-cal-num { font-weight: 600; }
+    .jn-cal-day .jn-cal-badge { font-size: 0.65rem; color: white;
+      padding: 0.1rem 0.35rem; border-radius: 10px; margin-top: 0.2rem;
+      font-weight: 700; }
+    .jn-cal-day.has-sc { background: #d4edda; border-color: #1f7a3e; }
+    .jn-cal-day.has-sc .jn-cal-badge { background: #1f7a3e; }
+    .jn-cal-day.has-jn { background: #dbeafe; border-color: #1e40af; }
+    .jn-cal-day.has-jn .jn-cal-badge { background: #1e40af; }
+    .calendar-legend { display: flex; gap: 1rem; flex-wrap: wrap;
+      font-size: 0.78rem; color: #5b7b9c; margin-top: 0.6rem; align-items: center; }
+    .legend-item { display: flex; align-items: center; gap: 0.35rem; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 3px;
+      border: 1.5px solid transparent; }
+    .swatch-today { background: #fffbe6; border-color: #f59e0b; }
+    .swatch-sc { background: #d4edda; border-color: #1f7a3e; }
+    .swatch-jn { background: #dbeafe; border-color: #1e40af; }
+
+    .hidden { display: none !important; }
+
+    .modal-bg { position: fixed; inset: 0; background: rgba(10,20,35,0.65);
+      display: none; align-items: center; justify-content: center;
+      padding: 1.5rem; z-index: 999; }
+    .modal-bg.show { display: flex; }
+    .modal { background: white; border-radius: 22px; padding: 2rem;
+      max-width: 480px; width: 100%; text-align: center;
+      box-shadow: 0 30px 60px -20px rgba(0,20,40,0.4); }
+    .modal h3 { color: #1e40af; font-size: 1.4rem; margin-bottom: 0.5rem; }
+    .modal p { color: #5b7b9c; margin-bottom: 1.5rem; font-size: 0.95rem; }
+    .modal input { width: 100%; padding: 0.95rem 1.2rem; border-radius: 60px;
+      border: 1.5px solid #cbd5e1; font-family: inherit; font-size: 1rem;
+      outline: none; margin-bottom: 0.9rem; text-align: center; letter-spacing: 1.5px; }
+    .modal input:focus { border-color: #1e40af; box-shadow: 0 0 0 3px rgba(30,64,175,0.15); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div id="loginView">
+    <div class="icon">💻</div>
+    <h2>Student Login</h2>
+    <p id="loginSubtitle">Enter your student number</p>
+    <input type="text" id="studentNumber" placeholder="Student number" autocomplete="off">
+    <input type="password" id="userPassword" placeholder="Password" autocomplete="off" style="display:none;">
+    <button class="btn btn-block" id="loginBtn">Continue</button>
+    <div class="error-msg" id="loginError"></div>
+  </div>
+
+  <div id="dashboardView" class="hidden">
+    <header>
+      <div>
+        <h1 id="greeting">Welcome</h1>
+        <p id="classSubtitle">Dev Project</p>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="logoutBtn">Log out</button>
+    </header>
+
+    <div class="banner">
+      <div class="banner-label">Your project</div>
+      <div class="banner-name" id="projectName">C/C++ Learning App</div>
+      <div class="banner-cat" id="projectCategory">Advanced Programming — Project 2</div>
+      <div class="banner-you" id="loggedInAs">—</div>
+    </div>
+
+    <div class="card">
+      <h3>👥 Your team</h3>
+      <div class="info-grid">
+        <div class="info-item" id="student1Box">
+          <div class="info-label">Student 1</div>
+          <div class="info-value" id="student1Val">—</div>
+          <div class="info-name" id="student1Name"></div>
+        </div>
+        <div class="info-item" id="student2Box">
+          <div class="info-label">Student 2</div>
+          <div class="info-value" id="student2Val">—</div>
+          <div class="info-name" id="student2Name"></div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Class</div>
+          <div class="info-value" id="classVal">Dev Project</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🎬 Team screencasts <span class="count" id="scCount">0</span></h3>
+      <p style="color:#5b7b9c; font-size:0.88rem; margin-bottom:1rem;">
+        Shared across the team — either member can add one.
+      </p>
+      <div class="screencast-form">
+        <div class="input-row">
+          <input type="text" id="scTitle" placeholder="Short title (e.g. Milestone 1 demo)">
+          <input type="text" id="scUrl" placeholder="OneDrive share link" style="flex:2 1 400px;">
+          <button class="btn btn-sm" id="addScBtn">➕ Add screencast</button>
+        </div>
+      </div>
+      <div id="scList" class="screencast-grid"></div>
+      <div id="scEmpty" class="placeholder" style="margin-top:1rem;">No screencasts yet.</div>
+
+      <div>
+        <div class="jn-cal-header">
+          <div>
+            <div class="jn-cal-title">📅 Screencast activity</div>
+            <div class="jn-cal-month" id="scCalMonth">—</div>
+          </div>
+          <div class="jn-cal-nav">
+            <button onclick="scCalPrev()">← Prev</button>
+            <button onclick="scCalNext()">Next →</button>
+          </div>
+        </div>
+        <div class="jn-cal-grid" id="scCalGrid"></div>
+        <div class="calendar-legend">
+          <div class="legend-item"><div class="legend-swatch swatch-today"></div>Today</div>
+          <div class="legend-item"><div class="legend-swatch swatch-sc"></div>Screencast added</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📄 My development journals <span class="count" id="jnCount">0</span></h3>
+      <p style="color:#5b7b9c; font-size:0.88rem; margin-bottom:1rem;">
+        <strong>Private to you</strong> — only you can see these links.
+      </p>
+      <div class="screencast-form">
+        <div class="input-row">
+          <input type="text" id="jnTitle" placeholder="Title (e.g. Journal — Week 1)">
+          <input type="text" id="jnUrl" placeholder="OneDrive Word doc link" style="flex:2 1 400px;">
+          <button class="btn btn-sm" id="addJnBtn">➕ Add journal</button>
+        </div>
+        <div class="input-row">
+          <input type="text" id="jnSummary" placeholder="Short summary (optional)" style="flex:1 1 100%;">
+        </div>
+      </div>
+      <div id="jnList" class="screencast-grid"></div>
+      <div id="jnEmpty" class="placeholder" style="margin-top:1rem;">No journals linked yet.</div>
+
+      <div>
+        <div class="jn-cal-header">
+          <div>
+            <div class="jn-cal-title">📅 Journal activity</div>
+            <div class="jn-cal-month" id="jnCalMonth">—</div>
+          </div>
+          <div class="jn-cal-nav">
+            <button onclick="jnCalPrev()">← Prev</button>
+            <button onclick="jnCalNext()">Next →</button>
+          </div>
+        </div>
+        <div class="jn-cal-grid" id="jnCalGrid"></div>
+        <div class="calendar-legend">
+          <div class="legend-item"><div class="legend-swatch swatch-today"></div>Today</div>
+          <div class="legend-item"><div class="legend-swatch swatch-jn"></div>Journal added</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🐙 GitHub repository</h3>
+      <div class="github-row">
+        <input type="url" id="githubInput" placeholder="https://github.com/username/repo">
+        <button class="btn btn-sm" id="saveGhBtn">Save</button>
+      </div>
+      <div id="ghStatus" style="margin-top:0.8rem; font-size:0.9rem;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="pwdModal" class="modal-bg">
+  <div class="modal">
+    <h3>🔐 Create your password</h3>
+    <p>Set a password for your own student number.</p>
+    <input type="password" id="newPwd" placeholder="New password (min 6 chars)">
+    <input type="password" id="newPwd2" placeholder="Repeat new password">
+    <button class="btn btn-block" id="savePwdBtn">Save password &amp; continue</button>
+    <div class="error-msg" id="pwdError"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════════════════
+const CLASS_ID = 'devproject';
+const CLASS_NAME = 'Dev Project';
+
+// ============================================================
+//  ⚠️⚠️⚠️ FIREBASE B CONFIG — REPLACE THIS ENTIRE OBJECT ⚠️⚠️⚠️
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyDV3YtuyBW_IoLWKwPS3R7toeI2FCVs1kQ",
+  authDomain: "devproject2-e4859.firebaseapp.com",
+  databaseURL: "https://devproject2-e4859-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "devproject2-e4859",
+  storageBucket: "devproject2-e4859.firebasestorage.app",
+  messagingSenderId: "961626950637",
+  appId: "1:961626950637:web:692b09932df7b43e8675e4",
+  measurementId: "G-121XWX19B5"
+};// ⚠️ DO NOT UPLOAD UNTIL EVERY FIELD ABOVE IS REPLACED WITH FIREBASE B's VALUES
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ═══════════════════════════════════════════════════════════
+//  DOM
+// ═══════════════════════════════════════════════════════════
+const loginView = document.getElementById('loginView');
+const dashboardView = document.getElementById('dashboardView');
+const studentNumberInput = document.getElementById('studentNumber');
+const userPasswordInput = document.getElementById('userPassword');
+const loginBtn = document.getElementById('loginBtn');
+const loginSubtitle = document.getElementById('loginSubtitle');
+const loginError = document.getElementById('loginError');
+const logoutBtn = document.getElementById('logoutBtn');
+const greeting = document.getElementById('greeting');
+const loggedInAs = document.getElementById('loggedInAs');
+const student1Box = document.getElementById('student1Box');
+const student2Box = document.getElementById('student2Box');
+const student1Val = document.getElementById('student1Val');
+const student2Val = document.getElementById('student2Val');
+const student1Name = document.getElementById('student1Name');
+const student2Name = document.getElementById('student2Name');
+const scTitle = document.getElementById('scTitle');
+const scUrl = document.getElementById('scUrl');
+const addScBtn = document.getElementById('addScBtn');
+const scList = document.getElementById('scList');
+const scEmpty = document.getElementById('scEmpty');
+const scCount = document.getElementById('scCount');
+const jnTitle = document.getElementById('jnTitle');
+const jnUrl = document.getElementById('jnUrl');
+const jnSummary = document.getElementById('jnSummary');
+const addJnBtn = document.getElementById('addJnBtn');
+const jnList = document.getElementById('jnList');
+const jnEmpty = document.getElementById('jnEmpty');
+const jnCount = document.getElementById('jnCount');
+const githubInput = document.getElementById('githubInput');
+const saveGhBtn = document.getElementById('saveGhBtn');
+const ghStatus = document.getElementById('ghStatus');
+const pwdModal = document.getElementById('pwdModal');
+const newPwd = document.getElementById('newPwd');
+const newPwd2 = document.getElementById('newPwd2');
+const savePwdBtn = document.getElementById('savePwdBtn');
+const pwdError = document.getElementById('pwdError');
+
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let currentGroup = null;
+let currentStudent = null;
+let currentStudentDisplay = null;
+let currentStudentName = null;
+let studentsRoster = {};
+let groupListener = null;
+let pendingGroup = null;
+let expectingPassword = false;
+let scCalYear, scCalMonthIdx, scCalData = {};
+let jnCalYear, jnCalMonthIdx, jnCalData = {};
+
+(function initCal() {
+  const now = new Date();
+  scCalYear = now.getFullYear(); scCalMonthIdx = now.getMonth();
+  jnCalYear = now.getFullYear(); jnCalMonthIdx = now.getMonth();
+})();
+
+// ═══════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function getNameForStudent(studentNum, group) {
+  if (!studentNum) return '—';
+  const key = String(studentNum).trim().toLowerCase();
+  const s = studentsRoster[key];
+  if (s && (s.firstName || s.lastName)) {
+    return `${s.firstName || ''} ${s.lastName || ''}`.trim();
+  }
+  if (group) {
+    if ((group.student1 || '').toLowerCase() === key && group.student1Name) return group.student1Name;
+    if ((group.student2 || '').toLowerCase() === key && group.student2Name) return group.student2Name;
+  }
+  return studentNum;
+}
+
+async function loadStudentsRoster() {
+  try {
+    const snap = await db.ref('students').once('value');
+    studentsRoster = snap.val() || {};
+  } catch (e) {
+    console.warn('Could not load student roster:', e);
+    studentsRoster = {};
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════════════════════════
+loginBtn.addEventListener('click', doLogin);
+[studentNumberInput, userPasswordInput].forEach(inp => {
+  inp.addEventListener('keypress', e => { if (e.key === 'Enter') doLogin(); });
+});
+
+async function doLogin() {
+  const studentNum = studentNumberInput.value.trim();
+  if (!studentNum) {
+    loginError.textContent = 'Please enter your student number.';
+    return;
+  }
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = 'Checking…';
+  loginError.textContent = '';
+
+  try {
+    if (Object.keys(studentsRoster).length === 0) {
+      await loadStudentsRoster();
+    }
+
+    const numLower = studentNum.toLowerCase();
+
+    const gSnap = await db.ref('groups').once('value');
+    const groups = gSnap.val() || {};
+
+    let match = null;
+    let which = null;
+
+    for (const [groupId, g] of Object.entries(groups)) {
+      if ((g.class || '').toLowerCase() !== CLASS_ID) continue;
+
+      const s1 = (g.student1 || '').trim().toLowerCase();
+      const s2 = (g.student2 || '').trim().toLowerCase();
+      if (s1 === numLower) { match = { groupId, ...g }; which = 'student1'; break; }
+      if (s2 === numLower) { match = { groupId, ...g }; which = 'student2'; break; }
+    }
+
+    if (!match) {
+      loginError.textContent = '❌ Student number not found in a Dev Project team. Have you registered yet?';
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Continue';
+      return;
+    }
+
+    const passwords = match.passwords || {};
+    let existingPwd = passwords[numLower];
+
+    if (!existingPwd && match.password) {
+      existingPwd = match.password;
+      try {
+        await db.ref('groups/' + match.groupId + '/passwords/' + numLower).set(match.password);
+      } catch (e) { console.warn('Migration failed:', e); }
+    }
+
+    if (!existingPwd) {
+      pendingGroup = { group: match, student: numLower, display: studentNum, which };
+      pwdModal.classList.add('show');
+      newPwd.value = '';
+      newPwd2.value = '';
+      pwdError.textContent = '';
+      newPwd.focus();
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Continue';
+      return;
+    }
+
+    if (!expectingPassword) {
+      expectingPassword = true;
+      userPasswordInput.style.display = 'block';
+      loginSubtitle.textContent = 'Enter your password';
+      loginBtn.textContent = 'Log in';
+      loginBtn.disabled = false;
+      userPasswordInput.focus();
+      return;
+    }
+
+    const enteredPwd = userPasswordInput.value.trim();
+    if (enteredPwd !== existingPwd) {
+      loginError.textContent = '❌ Incorrect password.';
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Log in';
+      userPasswordInput.value = '';
+      userPasswordInput.focus();
+      return;
+    }
+
+    currentStudent = numLower;
+    currentStudentDisplay = studentNum;
+    currentStudentName = getNameForStudent(studentNum, match);
+    currentGroup = match;
+
+    sessionStorage.setItem('group_session', JSON.stringify({
+      groupId: match.groupId, student: numLower, display: studentNum
+    }));
+
+    showDashboard();
+  } catch (e) {
+    console.error(e);
+    loginError.textContent = 'Error: ' + e.message;
+    loginBtn.disabled = false;
+    loginBtn.textContent = 'Continue';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CREATE PASSWORD
+// ═══════════════════════════════════════════════════════════
+savePwdBtn.addEventListener('click', async () => {
+  const p1 = newPwd.value.trim();
+  const p2 = newPwd2.value.trim();
+  if (p1.length < 6) { pwdError.textContent = 'Password must be at least 6 characters.'; return; }
+  if (p1 !== p2) { pwdError.textContent = 'Passwords do not match.'; return; }
+  if (!pendingGroup) return;
+
+  savePwdBtn.disabled = true;
+  savePwdBtn.textContent = 'Saving…';
+
+  try {
+    await db.ref('groups/' + pendingGroup.group.groupId + '/passwords/' + pendingGroup.student).set(p1);
+    currentStudent = pendingGroup.student;
+    currentStudentDisplay = pendingGroup.display;
+    currentStudentName = getNameForStudent(pendingGroup.student, pendingGroup.group);
+    currentGroup = {
+      ...pendingGroup.group,
+      passwords: { ...(pendingGroup.group.passwords || {}), [pendingGroup.student]: p1 }
+    };
+    sessionStorage.setItem('group_session', JSON.stringify({
+      groupId: currentGroup.groupId, student: currentStudent, display: currentStudentDisplay
+    }));
+    pwdModal.classList.remove('show');
+    pendingGroup = null;
+    showDashboard();
+  } catch (e) {
+    pwdError.textContent = 'Error: ' + e.message;
+    savePwdBtn.disabled = false;
+    savePwdBtn.textContent = 'Save password & continue';
+  }
+});
+
+// ═══════════════════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════════════════
+function showDashboard() {
+  loginView.classList.add('hidden');
+  dashboardView.classList.remove('hidden');
+
+  const g = currentGroup;
+
+  document.getElementById('projectName').textContent = 'C/C++ Learning App';
+  document.getElementById('projectCategory').textContent = 'Advanced Programming — Project 2';
+  document.getElementById('projectCategory').style.display = 'inline-block';
+
+  const myName = currentStudentName || currentStudentDisplay;
+  greeting.textContent = `Hi ${myName} 👋`;
+  loggedInAs.textContent = `👤 ${myName} (${currentStudentDisplay})`;
+
+  const s1 = g.student1 || '—';
+  const s2 = g.student2 || '—';
+  const s1Name = getNameForStudent(g.student1, g);
+  const s2Name = getNameForStudent(g.student2, g);
+
+  student1Val.innerHTML = `<span class="info-num">${escapeHtml(s1)}</span>`;
+  student2Val.innerHTML = `<span class="info-num">${escapeHtml(s2)}</span>`;
+  student1Name.textContent = (s1Name !== s1) ? s1Name : '';
+  student2Name.textContent = (s2Name !== s2) ? s2Name : '';
+
+  student1Box.classList.toggle('you', (g.student1 || '').toLowerCase() === currentStudent);
+  student2Box.classList.toggle('you', (g.student2 || '').toLowerCase() === currentStudent);
+
+  githubInput.value = g.githubLink || '';
+  renderGithubStatus();
+
+  if (groupListener) groupListener.off();
+  groupListener = db.ref('groups/' + g.groupId);
+  groupListener.on('value', snap => {
+    const fresh = snap.val();
+    if (!fresh) return;
+    currentGroup = { groupId: g.groupId, ...fresh };
+    const scs = fresh.screencasts || {};
+    renderScreencasts(scs);
+    scCalData = scs;
+    renderScCalendar();
+    const myJn = (fresh.journals && fresh.journals[currentStudent]) || {};
+    renderJournals(myJn);
+    jnCalData = myJn;
+    renderJnCalendar();
+    githubInput.value = fresh.githubLink || '';
+    renderGithubStatus();
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SCREENCASTS
+// ═══════════════════════════════════════════════════════════
+addScBtn.addEventListener('click', async () => {
+  const title = scTitle.value.trim() || 'Untitled';
+  const url = scUrl.value.trim();
+  if (!url) { alert('Please paste a OneDrive link.'); return; }
+  if (!/^https?:\/\//i.test(url)) { alert('URL must start with http:// or https://'); return; }
+  addScBtn.disabled = true;
+  addScBtn.textContent = 'Adding…';
+  try {
+    const id = 'sc_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await db.ref('groups/' + currentGroup.groupId + '/screencasts/' + id).set({
+      id, title, url,
+      addedBy: currentStudentDisplay,
+      addedByName: currentStudentName || currentStudentDisplay,
+      timestamp: firebase.database.ServerValue.TIMESTAMP
+    });
+    scTitle.value = ''; scUrl.value = '';
+  } catch (e) { alert('Error: ' + e.message); }
+  finally { addScBtn.disabled = false; addScBtn.textContent = '➕ Add screencast'; }
+});
+
+function renderScreencasts(scs) {
+  const entries = Object.entries(scs || {});
+  scCount.textContent = entries.length;
+  if (entries.length === 0) { scList.innerHTML = ''; scEmpty.style.display = 'block'; return; }
+  scEmpty.style.display = 'none';
+  entries.sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
+  scList.innerHTML = entries.map(([id, sc]) => {
+    const embed = oneDriveEmbed(sc.url);
+    const time = sc.timestamp ? new Date(sc.timestamp).toLocaleString('en-GB', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    }) : '';
+    const who = sc.addedByName || getNameForStudent(sc.addedBy, currentGroup);
+    return `
+      <div class="screencast-card">
+        <div class="thumb">
+          ${embed ? '<iframe src="' + escapeHtml(embed) + '" allowfullscreen loading="lazy"></iframe>'
+                  : '<div class="thumb-placeholder">📼<br>Link preview unavailable</div>'}
+        </div>
+        <div class="sc-body">
+          <div class="sc-title">${escapeHtml(sc.title || 'Untitled')}</div>
+          <div class="sc-meta">${escapeHtml(time)} · by ${escapeHtml(who)}</div>
+          <div class="sc-actions">
+            <a href="${escapeHtml(sc.url)}" target="_blank" class="chip" style="text-decoration:none;">🔗 Open</a>
+            <button class="chip" style="cursor:pointer; border:none;" onclick="deleteSc('${escapeHtml(id)}')">🗑️ Remove</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function deleteSc(id) {
+  if (!confirm('Remove this screencast?')) return;
+  try { await db.ref('groups/' + currentGroup.groupId + '/screencasts/' + id).remove(); }
+  catch (e) { alert('Error: ' + e.message); }
+}
+window.deleteSc = deleteSc;
+
+function oneDriveEmbed(url) {
+  if (!url) return null;
+  try {
+    if (url.includes('1drv.ms')) return url + (url.includes('?') ? '&' : '?') + 'embed=1';
+    if (url.includes('onedrive.live.com/embed')) return url;
+    if (url.includes('onedrive.live.com')) {
+      const u = new URL(url);
+      const resid = u.searchParams.get('resid');
+      if (resid) return 'https://onedrive.live.com/embed?resid=' + encodeURIComponent(resid) + '&authkey=';
+    }
+    return null;
+  } catch (e) { return null; }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  JOURNALS
+// ═══════════════════════════════════════════════════════════
+addJnBtn.addEventListener('click', async () => {
+  const title = jnTitle.value.trim() || 'Journal';
+  const url = jnUrl.value.trim();
+  const summary = jnSummary.value.trim();
+  if (!url) { alert('Please paste a OneDrive link.'); return; }
+  if (!/^https?:\/\//i.test(url)) { alert('URL must start with http:// or https://'); return; }
+  addJnBtn.disabled = true;
+  addJnBtn.textContent = 'Adding…';
+  try {
+    const id = 'jn_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await db.ref('groups/' + currentGroup.groupId + '/journals/' + currentStudent + '/' + id).set({
+      id, title, url, summary,
+      addedBy: currentStudentDisplay,
+      addedByName: currentStudentName || currentStudentDisplay,
+      timestamp: firebase.database.ServerValue.TIMESTAMP
+    });
+    jnTitle.value = ''; jnUrl.value = ''; jnSummary.value = '';
+  } catch (e) { alert('Error: ' + e.message); }
+  finally { addJnBtn.disabled = false; addJnBtn.textContent = '➕ Add journal'; }
+});
+
+function renderJournals(jns) {
+  const entries = Object.entries(jns || {});
+  jnCount.textContent = entries.length;
+  if (entries.length === 0) { jnList.innerHTML = ''; jnEmpty.style.display = 'block'; }
+  else {
+    jnEmpty.style.display = 'none';
+    entries.sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
+    jnList.innerHTML = entries.map(([id, jn]) => {
+      const date = jn.timestamp ? new Date(jn.timestamp).toLocaleString('en-GB', {
+        weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      }) : '';
+      const who = jn.addedByName || getNameForStudent(jn.addedBy, currentGroup);
+      return `
+        <div class="screencast-card">
+          <div class="thumb" style="background: linear-gradient(135deg, #2563eb, #1e40af);">
+            <div style="color:white; font-size:2.5rem;">📄</div>
+          </div>
+          <div class="sc-body">
+            <div class="sc-title">${escapeHtml(jn.title || 'Journal')}</div>
+            ${jn.summary ? '<div class="sc-meta" style="font-style:italic;">"' + escapeHtml(jn.summary) + '"</div>' : ''}
+            <div class="sc-meta">${escapeHtml(date)} · by ${escapeHtml(who)}</div>
+            <div class="sc-actions">
+              <a href="${escapeHtml(jn.url)}" target="_blank" class="chip" style="text-decoration:none;">🔗 Open doc</a>
+              <button class="chip" style="cursor:pointer; border:none;" onclick="deleteJn('${escapeHtml(id)}')">🗑️ Remove</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+async function deleteJn(id) {
+  if (!confirm('Remove this journal link?')) return;
+  try { await db.ref('groups/' + currentGroup.groupId + '/journals/' + currentStudent + '/' + id).remove(); }
+  catch (e) { alert('Error: ' + e.message); }
+}
+window.deleteJn = deleteJn;
+
+// ═══════════════════════════════════════════════════════════
+//  CALENDARS
+// ═══════════════════════════════════════════════════════════
+const MONTH_NAMES = ['January','February','March','April','May','June',
+                     'July','August','September','October','November','December'];
+
+window.scCalPrev = function() { scCalMonthIdx--; if (scCalMonthIdx < 0) { scCalMonthIdx = 11; scCalYear--; } renderScCalendar(); };
+window.scCalNext = function() { scCalMonthIdx++; if (scCalMonthIdx > 11) { scCalMonthIdx = 0; scCalYear++; } renderScCalendar(); };
+window.jnCalPrev = function() { jnCalMonthIdx--; if (jnCalMonthIdx < 0) { jnCalMonthIdx = 11; jnCalYear--; } renderJnCalendar(); };
+window.jnCalNext = function() { jnCalMonthIdx++; if (jnCalMonthIdx > 11) { jnCalMonthIdx = 0; jnCalYear++; } renderJnCalendar(); };
+
+function renderScCalendar() {
+  renderCalendar({ gridId: 'scCalGrid', monthLabelId: 'scCalMonth',
+    year: scCalYear, monthIdx: scCalMonthIdx, items: scCalData, dayClass: 'has-sc' });
+}
+function renderJnCalendar() {
+  renderCalendar({ gridId: 'jnCalGrid', monthLabelId: 'jnCalMonth',
+    year: jnCalYear, monthIdx: jnCalMonthIdx, items: jnCalData, dayClass: 'has-jn' });
+}
+
+function renderCalendar(opts) {
+  const grid = document.getElementById(opts.gridId);
+  const label = document.getElementById(opts.monthLabelId);
+  if (!grid || !label) return;
+  label.textContent = MONTH_NAMES[opts.monthIdx] + ' ' + opts.year;
+
+  const firstDay = new Date(opts.year, opts.monthIdx, 1);
+  const daysInMonth = new Date(opts.year, opts.monthIdx + 1, 0).getDate();
+  let startOffset = firstDay.getDay() - 1;
+  if (startOffset < 0) startOffset = 6;
+
+  const marked = {};
+  Object.values(opts.items).forEach(item => {
+    if (!item.timestamp) return;
+    const d = new Date(item.timestamp);
+    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    marked[key] = (marked[key] || 0) + 1;
+  });
+
+  const today = new Date();
+  const todayKey = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+
+  let html = '';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => { html += '<div class="jn-cal-head">' + d + '</div>'; });
+  for (let i = 0; i < startOffset; i++) html += '<div class="jn-cal-day empty-day"></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = opts.year + '-' + String(opts.monthIdx + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    const classes = ['jn-cal-day'];
+    if (key === todayKey) classes.push('today');
+    if (marked[key]) classes.push(opts.dayClass);
+    const badge = marked[key] ? '<div class="jn-cal-badge">' + marked[key] + '</div>' : '';
+    html += '<div class="' + classes.join(' ') + '"><div class="jn-cal-num">' + d + '</div>' + badge + '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  GITHUB
+// ═══════════════════════════════════════════════════════════
+saveGhBtn.addEventListener('click', async () => {
+  const url = githubInput.value.trim();
+  if (url && !/^https?:\/\//i.test(url)) {
+    ghStatus.innerHTML = '<span style="color:#b91c1c;">⚠️ URL must start with http:// or https://</span>';
+    return;
+  }
+  saveGhBtn.disabled = true; saveGhBtn.textContent = 'Saving…';
+  try {
+    await db.ref('groups/' + currentGroup.groupId + '/githubLink').set(url);
+    ghStatus.innerHTML = '<span style="color:#15803d;">✅ Saved</span>';
+    setTimeout(() => { ghStatus.innerHTML = ''; }, 2500);
+  } catch (e) { ghStatus.innerHTML = '<span style="color:#b91c1c;">Error: ' + escapeHtml(e.message) + '</span>'; }
+  finally { saveGhBtn.disabled = false; saveGhBtn.textContent = 'Save'; }
+});
+
+function renderGithubStatus() {
+  const url = currentGroup.githubLink;
+  if (url) ghStatus.innerHTML = '🔗 <a class="github-link" href="' + escapeHtml(url) + '" target="_blank">' + escapeHtml(url) + '</a>';
+  else ghStatus.innerHTML = '<span style="color:#8ba0b8;">No GitHub link set yet.</span>';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  LOGOUT
+// ═══════════════════════════════════════════════════════════
+logoutBtn.addEventListener('click', () => {
+  sessionStorage.removeItem('group_session');
+  if (groupListener) { groupListener.off(); groupListener = null; }
+  currentGroup = null; currentStudent = null; currentStudentDisplay = null;
+  currentStudentName = null;
+  pendingGroup = null; expectingPassword = false;
+  scCalData = {}; jnCalData = {};
+  dashboardView.classList.add('hidden');
+  loginView.classList.remove('hidden');
+  studentNumberInput.value = '';
+  userPasswordInput.value = '';
+  userPasswordInput.style.display = 'none';
+  loginSubtitle.textContent = 'Enter your student number';
+  loginError.textContent = '';
+  loginBtn.disabled = false; loginBtn.textContent = 'Continue';
+  studentNumberInput.focus();
+});
+
+// ═══════════════════════════════════════════════════════════
+//  AUTO-LOGIN
+// ═══════════════════════════════════════════════════════════
+(async function init() {
+  const saved = sessionStorage.getItem('group_session');
+  if (!saved) return;
+  try {
+    const s = JSON.parse(saved);
+    if (Object.keys(studentsRoster).length === 0) await loadStudentsRoster();
+    db.ref('groups/' + s.groupId).once('value').then(snap => {
+      if (snap.exists()) {
+        const fresh = snap.val();
+        if ((fresh.class || '').toLowerCase() !== CLASS_ID) {
+          sessionStorage.removeItem('group_session');
+          return;
+        }
+        currentGroup = { groupId: s.groupId, ...fresh };
+        currentStudent = s.student;
+        currentStudentDisplay = s.display;
+        currentStudentName = getNameForStudent(s.student, fresh);
+        showDashboard();
+      } else {
+        sessionStorage.removeItem('group_session');
+      }
+    });
+  } catch (e) { sessionStorage.removeItem('group_session'); }
+})();
+</script>
+</body>
+</html>

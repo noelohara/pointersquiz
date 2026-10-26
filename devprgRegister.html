@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register Your Team · C/C++ Learning App</title>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(145deg, #eff6ff 0%, #e9eef3 100%);
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      color: #1f2a3a;
+    }
+    .container { max-width: 700px; margin: 0 auto; }
+
+    header { text-align: center; margin-bottom: 2rem; }
+    h1 { font-size: 2.2rem; color: #1e40af; margin-bottom: 0.4rem; }
+    .subtitle { color: #4f6b88; margin-top: 0.4rem; font-size: 1rem; }
+
+    .project-banner {
+      background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+      color: white; border-radius: 22px; padding: 1.6rem 2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 12px 28px -8px rgba(30,64,175,0.45);
+      position: relative; overflow: hidden;
+    }
+    .project-banner::after {
+      content: ""; position: absolute; right: -40px; top: -40px;
+      width: 160px; height: 160px; background: rgba(255,255,255,0.08);
+      border-radius: 50%;
+    }
+    .project-label {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.2px;
+      opacity: 0.8; font-weight: 600; margin-bottom: 0.4rem;
+    }
+    .project-name { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+
+    .card {
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(8px);
+      border-radius: 24px; padding: 2rem;
+      box-shadow: 0 20px 35px -8px rgba(30,64,175,0.12);
+      border: 1px solid rgba(255,255,255,0.7);
+      margin-bottom: 1.5rem;
+    }
+
+    .hint {
+      color: #5b7b9c; font-size: 0.9rem; margin-bottom: 1.4rem;
+      padding: 1rem 1.2rem; background: #eff6ff;
+      border-left: 4px solid #2563eb; border-radius: 12px;
+      line-height: 1.6;
+    }
+
+    .form-row {
+      display: flex; flex-direction: column; gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+    .form-row label {
+      font-weight: 600; font-size: 0.78rem; text-transform: uppercase;
+      letter-spacing: 0.5px; color: #1e3a8a;
+    }
+    .form-row input {
+      padding: 0.95rem 1.2rem; border-radius: 60px;
+      border: 1.5px solid #cbd5e1; background: white;
+      font-size: 1rem; font-family: inherit; outline: none;
+      transition: all 0.15s; width: 100%;
+    }
+    .form-row input:focus {
+      border-color: #1e40af;
+      box-shadow: 0 0 0 3px rgba(30,64,175,0.15);
+    }
+
+    .btn {
+      background: #1e40af; color: white; font-weight: 600; border: none;
+      padding: 1rem 2rem; border-radius: 60px; font-size: 1rem;
+      cursor: pointer; font-family: inherit;
+      transition: background 0.15s, transform 0.1s;
+      box-shadow: 0 8px 16px -4px rgba(30,64,175,0.3);
+      width: 100%; margin-top: 0.5rem;
+    }
+    .btn:hover { background: #1e3a8a; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; pointer-events: none; }
+
+    .message {
+      margin-top: 1rem; padding: 0.9rem 1.5rem;
+      border-radius: 16px; font-weight: 500; font-size: 0.92rem;
+      display: none; white-space: pre-line; line-height: 1.55;
+    }
+    .message.show { display: block; }
+    .message.error { background: #f8d7da; color: #8b1e2b; }
+    .message.success { background: #d4edda; color: #155724; }
+    .message.info { background: #d9e8f7; color: #0b2b4f; }
+
+    .loader {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3); border-radius: 50%;
+      border-top-color: white; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .success-panel {
+      background: #f0fdf4; border-radius: 20px;
+      padding: 1.5rem; margin-top: 1.5rem;
+      border: 2px solid #16a34a;
+    }
+    .success-panel h3 { color: #15803d; margin-bottom: 0.5rem; font-size: 1.15rem; }
+    .success-panel p { color: #166534; font-size: 0.9rem; margin-bottom: 0.9rem; line-height: 1.5; }
+
+    .creds {
+      background: white; border-radius: 12px; padding: 1rem 1.2rem;
+      border: 2px dashed #16a34a;
+      display: flex; flex-direction: column; gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+    .cred-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 1rem; flex-wrap: wrap;
+    }
+    .cred-row .label {
+      font-size: 0.72rem;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      color: #166534; font-weight: 700;
+    }
+    .cred-row .value {
+      font-family: 'Courier New', monospace;
+      font-size: 1.15rem; color: #15803d; font-weight: 700;
+      background: #dcfce7; padding: 0.3rem 0.8rem; border-radius: 8px;
+    }
+
+    .next-steps {
+      background: white; padding: 1rem 1.2rem; border-radius: 12px;
+      border: 1.5px solid #bbf7d0;
+    }
+    .next-steps h4 {
+      color: #15803d; font-size: 0.9rem; margin-bottom: 0.6rem;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .next-steps ol {
+      margin-left: 1.2rem; color: #166534; font-size: 0.88rem; line-height: 1.7;
+    }
+    .next-steps ol li { margin-bottom: 0.3rem; }
+    .next-steps code {
+      background: #dcfce7; padding: 0.1rem 0.4rem;
+      border-radius: 4px; font-family: monospace; font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>📘 Register Your Team</h1>
+    <p class="subtitle">Advanced Programming — Project 2</p>
+  </header>
+
+  <div class="project-banner">
+    <div class="project-label">This project</div>
+    <div class="project-name">C/C++ Learning App</div>
+  </div>
+
+  <div class="card">
+    <div class="hint">
+      Enter <strong>both student numbers</strong> below. Your team will be registered.
+      <br><br>
+      <strong>You will set your password on first login</strong> to <code>project2.html</code>.
+      There's no password to remember right now.
+    </div>
+
+    <div class="form-row">
+      <label>Student number 1</label>
+      <input type="text" id="student1" placeholder="e.g. C00295140" autocomplete="off">
+    </div>
+
+    <div class="form-row">
+      <label>Student number 2</label>
+      <input type="text" id="student2" placeholder="e.g. C00338593" autocomplete="off">
+    </div>
+
+    <button class="btn" id="registerBtn">Register team</button>
+
+    <div id="formMessage" class="message"></div>
+  </div>
+
+  <div class="card success-panel" id="successPanel" style="display:none;">
+    <h3>✅ Team registered!</h3>
+    <p>Your team is now set up. You'll create your password when you log in.</p>
+
+    <div class="creds">
+      <div class="cred-row">
+        <span class="label">Student 1</span>
+        <span class="value" id="resStudent1">—</span>
+      </div>
+      <div class="cred-row">
+        <span class="label">Student 2</span>
+        <span class="value" id="resStudent2">—</span>
+      </div>
+    </div>
+
+    <div class="next-steps">
+      <h4>👉 Next steps</h4>
+      <ol>
+        <li>Go to <code>project2.html</code></li>
+        <li>Enter <strong>either student number</strong> (both work)</li>
+        <li>You'll be asked to <strong>create a password</strong> on your first login</li>
+        <li>Save that password — you'll use it every time after</li>
+      </ol>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+//  CONFIG
+//  ⚠️⚠️⚠️ THIS MUST BE FIREBASE B's CONFIG ⚠️⚠️⚠️
+//  Get it from: Firebase Console (B) → Project settings → Your apps → </> (Web)
+//  All 7 fields must be DIFFERENT from Firebase A's config
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyDV3YtuyBW_IoLWKwPS3R7toeI2FCVs1kQ",
+  authDomain: "devproject2-e4859.firebaseapp.com",
+  databaseURL: "https://devproject2-e4859-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "devproject2-e4859",
+  storageBucket: "devproject2-e4859.firebasestorage.app",
+  messagingSenderId: "961626950637",
+  appId: "1:961626950637:web:692b09932df7b43e8675e4",
+  measurementId: "G-121XWX19B5"
+};// ⚠️ DO NOT UPLOAD UNTIL EVERY FIELD ABOVE IS REPLACED WITH FIREBASE B's VALUES
+
+const CLASS_ID = 'devproject';
+const CLASS_NAME = 'Dev Project';
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ============================================================
+//  DOM
+// ============================================================
+const student1Input = document.getElementById('student1');
+const student2Input = document.getElementById('student2');
+const registerBtn = document.getElementById('registerBtn');
+const formMessage = document.getElementById('formMessage');
+const successPanel = document.getElementById('successPanel');
+const resStudent1 = document.getElementById('resStudent1');
+const resStudent2 = document.getElementById('resStudent2');
+
+let isRegistering = false;
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function showMessage(text, type = 'info') {
+  formMessage.textContent = text;
+  formMessage.className = 'message show ' + type;
+  clearTimeout(showMessage._t);
+  showMessage._t = setTimeout(() => formMessage.classList.remove('show'), 12000);
+}
+
+function setLoading(l) {
+  registerBtn.disabled = l;
+  registerBtn.innerHTML = l ? '<span class="loader"></span> Registering…' : 'Register team';
+}
+
+function makeGroupId() {
+  return 'grp_dev_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+async function findStudentByNumber(num) {
+  const snap = await db.ref('students').once('value');
+  const students = snap.val() || {};
+  const target = num.trim().toLowerCase();
+  for (const [id, s] of Object.entries(students)) {
+    if ((s.studentNumber || '').toLowerCase() === target) return { id, ...s };
+  }
+  return null;
+}
+
+async function findExistingTeamForStudent(num) {
+  const snap = await db.ref(`classes/${CLASS_ID}/teams`).once('value');
+  const teams = snap.val() || {};
+  const target = num.trim().toLowerCase();
+  for (const [groupId, t] of Object.entries(teams)) {
+    if ((t.student1 || '').toLowerCase() === target) return { groupId, ...t };
+    if ((t.student2 || '').toLowerCase() === target) return { groupId, ...t };
+  }
+  return null;
+}
+
+// ============================================================
+//  REGISTER
+// ============================================================
+registerBtn.addEventListener('click', async () => {
+  if (isRegistering) return;
+  const s1 = student1Input.value.trim();
+  const s2 = student2Input.value.trim();
+
+  if (!s1 || !s2) {
+    return showMessage('Please enter both student numbers.', 'error');
+  }
+  if (s1.toLowerCase() === s2.toLowerCase()) {
+    return showMessage('The two student numbers must be different.', 'error');
+  }
+  if (!/^[a-zA-Z0-9]+$/.test(s1) || !/^[a-zA-Z0-9]+$/.test(s2)) {
+    return showMessage('Student numbers should only contain letters and numbers.', 'error');
+  }
+
+  isRegistering = true;
+  setLoading(true);
+  successPanel.style.display = 'none';
+
+  try {
+    const [st1, st2] = await Promise.all([findStudentByNumber(s1), findStudentByNumber(s2)]);
+    if (!st1) {
+      showMessage(`❌ Student number "${s1}" not found in the roster.\n\nCheck the number or ask your lecturer.`, 'error');
+      isRegistering = false; setLoading(false); return;
+    }
+    if (!st2) {
+      showMessage(`❌ Student number "${s2}" not found in the roster.\n\nCheck the number or ask your lecturer.`, 'error');
+      isRegistering = false; setLoading(false); return;
+    }
+
+    const [dup1, dup2] = await Promise.all([
+      findExistingTeamForStudent(s1),
+      findExistingTeamForStudent(s2)
+    ]);
+    if (dup1) {
+      showMessage(`❌ Student ${s1} is already registered in a Dev Project team.\n\nIf this is a mistake, contact your lecturer.`, 'error');
+      isRegistering = false; setLoading(false); return;
+    }
+    if (dup2) {
+      showMessage(`❌ Student ${s2} is already registered in a Dev Project team.\n\nIf this is a mistake, contact your lecturer.`, 'error');
+      isRegistering = false; setLoading(false); return;
+    }
+
+    const groupId = makeGroupId();
+    const fullName1 = `${st1.firstName || ''} ${st1.lastName || ''}`.trim() || s1;
+    const fullName2 = `${st2.firstName || ''} ${st2.lastName || ''}`.trim() || s2;
+    const groupName = `${fullName1} & ${fullName2}`;
+
+    // ═══════════════════════════════════════════════════════
+    //  Create team + group with BLANK password
+    //  Student will set their own password on first login
+    // ═══════════════════════════════════════════════════════
+    await db.ref(`classes/${CLASS_ID}/teams/${groupId}`).set({
+      groupId,
+      groupName,
+      student1: s1,
+      student2: s2,
+      student1Name: fullName1,
+      student2Name: fullName2,
+      className: CLASS_NAME,
+      timestamp: Date.now()
+    });
+
+    await db.ref(`groups/${groupId}`).set({
+      groupId,
+      groupName,
+      class: CLASS_ID,
+      className: CLASS_NAME,
+      student1: s1,
+      student2: s2,
+      student1Name: fullName1,
+      student2Name: fullName2,
+      password: '',                    // ← BLANK password
+      mustChangePassword: true,        // ← forces password creation on login
+      passwordSet: false,              // ← explicit flag for "not yet set"
+      createdAt: Date.now(),
+      screencasts: {},
+      journals: {},
+      githubLink: ''
+    });
+
+    // Show success
+    resStudent1.textContent = s1.toUpperCase();
+    resStudent2.textContent = s2.toUpperCase();
+    successPanel.style.display = 'block';
+    showMessage('✅ Team registered! See next steps below.', 'success');
+
+    student1Input.value = '';
+    student2Input.value = '';
+
+    successPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  } catch (e) {
+    console.error('Registration error:', e);
+    showMessage('Error: ' + e.message, 'error');
+  } finally {
+    isRegistering = false;
+    setLoading(false);
+  }
+});
+
+[student1Input, student2Input].forEach(inp => {
+  inp.addEventListener('keypress', e => {
+    if (e.key === 'Enter') registerBtn.click();
+  });
+});
+</script>
+</body>
+</html>
